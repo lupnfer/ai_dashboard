@@ -1,7 +1,6 @@
 import Database from 'better-sqlite3'
-import { readFileSync } from 'node:fs'
-import { resolve, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { mkdirSync } from 'node:fs'
+import { dirname } from 'node:path'
 
 type DB = Database.Database
 
@@ -9,6 +8,9 @@ let instance: DB | null = null
 
 export function getDb(path = 'data/board.db'): DB {
   if (!instance) {
+    if (path !== ':memory:') {
+      mkdirSync(dirname(path), { recursive: true })
+    }
     instance = new Database(path)
     instance.pragma('journal_mode = WAL')
   }
