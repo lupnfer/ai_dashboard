@@ -2,6 +2,7 @@ import { getDb } from '../db/db.js'
 import { loadToken } from '../config.js'
 import { GitHubClient } from '../services/github.js'
 import { GitHubScanner } from './providers/github-scanner.js'
+import { UploadProvider } from './providers/upload-provider.js'
 import { AutoCategoryStrategy, ManualCategoryStrategy } from './strategies.js'
 import type { MarketConfig } from './types.js'
 
@@ -17,7 +18,7 @@ export function getMarket(name: string): MarketConfig {
     configs = {
       skills: { name: 'skills', sourceProvider: new GitHubScanner(client, ['.yaml', '.yml']), categoryStrategy: new AutoCategoryStrategy(['作业类', '业务类', '工具类']) },
       specs: { name: 'specs', sourceProvider: new GitHubScanner(client, ['.md']), categoryStrategy: new ManualCategoryStrategy(() => dbCategories('specs')) },
-      tools: { name: 'tools', sourceProvider: undefined as any, categoryStrategy: new ManualCategoryStrategy(() => dbCategories('tools')) },
+      tools: { name: 'tools', sourceProvider: new UploadProvider(), categoryStrategy: new ManualCategoryStrategy(() => dbCategories('tools')) },
     }
   }
   return configs[name]
