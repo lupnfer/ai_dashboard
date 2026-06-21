@@ -1,3 +1,47 @@
 <template>
-  <div>market placeholder</div>
+  <div class="market">
+    <div class="main">
+      <aside>
+        <CategoryFilter :categories="store.categories" :active="store.activeCategory" @select="store.setCategory" />
+        <button v-if="auth.isAuthed()" @click="showAdmin = !showAdmin">+管理</button>
+      </aside>
+      <section>
+        <SearchBar v-model="query" @update:modelValue="store.setQuery(query)" />
+        <ItemGrid :items="store.items" :market="market" :authed="auth.isAuthed()" :categories="store.categories" @open="onOpen" @categorize="onCategorize" @delete="store.remove" />
+      </section>
+    </div>
+    <div v-if="showAdmin && auth.isAuthed()" class="admin-panel">
+      <SourceManager :sources="store.sources" :lastScan="store.lastScan" @add="store.addSource" @scan="store.scan" @remove="store.removeSource" />
+      <CategoryEditor :categories="store.categories" @add="store.addCategory" />
+      <UploadToolDialog v-if="market === 'tools'" @upload="store.uploadTool" />
+    </div>
+    <ItemDetail v-if="selected" :item="selected" :market="market" @close="selected = null" />
+  </div>
 </template>
+
+<script setup lang="ts">
+import { ref, watch, computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { createMarketStore } from '../stores/market'
+import { useAuthStore } from '../stores/auth'
+import CategoryFilter from '../components/CategoryFilter.vue'
+import SearchBar from '../components/SearchBar.vue'
+import ItemGrid from '../components/ItemGrid.vue'
+import SourceManager from '../components/SourceManager.vue'
+import CategoryEditor from '../components/CategoryEditor.vue'
+import UploadToolDialog from '../components/UploadToolDialog.vue'
+import ItemDetail from './ItemDetail.vue'
+import type { Item } from '../api/markets'
+
+const route = useRoute()
+const market = computed(() => route.params.market as string)
+const store = createMarketStore(market.value)()
+const auth = useAuthStore()
+const query = ref('')
+const showAdmin = ref(false)
+const selected = ref<Item | null>(null)
+
+watch(market, () => store.load(), { immediate: true })
+function onOpen(item: Item) { selected.value = item }
+async function onCategorize(p: { id: number; category: string }) { await store.categorize(p.id, p.category) }
+</script>
