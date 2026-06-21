@@ -1,4 +1,4 @@
-import { parse, parseAllDocuments } from 'yaml'
+import { parse } from 'yaml'
 import type { RawItem, SourceProvider } from '../types.js'
 import { GitHubClient, parseRepoUrl } from '../../services/github.js'
 
@@ -22,7 +22,6 @@ export class GitHubScanner implements SourceProvider {
         const metadata = this.parseMetadata(content, entry.path)
         items.push({ name, metadata, repoUrl, filePath: entry.path, contentRef: entry.sha })
       } catch {
-        // skip individual failures — surfaced by engine errors[] at route layer
       }
     }
     return items
@@ -33,7 +32,6 @@ export class GitHubScanner implements SourceProvider {
       const doc = parse(content)
       return (doc && typeof doc === 'object' ? doc.metadata ?? doc : {}) as Record<string, unknown>
     }
-    // markdown: extract first H1 as title, rest as description
     const m = content.match(/^#\s+(.+)$/)
     return m ? { title: m[1] } : {}
   }
