@@ -1,0 +1,24 @@
+import { getDb } from '../db/db.js'
+import { loadToken } from '../config.js'
+import { GitHubClient } from '../services/github.js'
+import { GitHubScanner } from './providers/github-scanner.js'
+import { AutoCategoryStrategy, ManualCategoryStrategy } from './strategies.js'
+import type { MarketConfig } from './types.js'
+
+let configs: Record<string, MarketConfig> | null = null
+
+function dbCategories(market: string): string[] {
+  return (getDb().prepare('SELECT name FROM categories WHERE market=? ORDER BY sort_order').all(market) as { name: string }[]).map((r) => r.name)
+}
+
+export function getMarket(name: string): MarketConfig {
+  if (!configs) {
+    const client = new GitHubClient(loadToken())
+    configs = {
+      skills: { name: 'skills', sourceProvider: new GitHubScanner(client, ['.yaml', '.yml']), categoryStrategy: new AutoCategoryStrategy(['作业类', '业务类', '工具类']) },
+      specs: { name: 'specs', sourceProvider: new GitHubScanner(client, ['.md']), categoryStrategy: new ManualCategoryStrategy(() => dbCategories('specs')) },
+      tools: { name: 'tools', sourceProvider: undefined as any, categoryStrategy: new ManualCategoryStrategy(() => dbCategories('tools')) },
+    }
+  }
+  return configs[name]
+}
