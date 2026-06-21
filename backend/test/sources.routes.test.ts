@@ -37,7 +37,7 @@ describe('sources routes', () => {
   it('registers and lists a source when authed', async () => {
     const reg = await app.inject({ method: 'POST', url: '/api/markets/skills/sources', payload: { repo_url: 'https://github.com/o/r', root_folder: 'skills' }, headers: { cookie: authCookie } })
     expect(reg.statusCode).toBe(201)
-    const list = await app.inject({ method: 'GET', url: '/api/markets/skills/sources' })
+    const list = await app.inject({ method: 'GET', url: '/api/markets/skills/sources', headers: { cookie: authCookie } })
     expect(list.json()).toHaveLength(1)
   })
 

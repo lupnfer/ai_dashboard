@@ -8,7 +8,7 @@ import type { RawItem } from '../markets/types.js'
 export interface ScanDeps { scannerFactory?: () => { scan(repoUrl: string, rootFolder: string): Promise<RawItem[]> } }
 
 export async function sourceRoutes(app: FastifyInstance, opts: ScanDeps & FastifyPluginOptions) {
-  app.get('/', async (req) => {
+  app.get('/', { preHandler: requireAuth }, async (req) => {
     const { market } = req.params as { market: string }
     return getDb().prepare('SELECT * FROM sources WHERE market=? ORDER BY created_at DESC').all(market)
   })
