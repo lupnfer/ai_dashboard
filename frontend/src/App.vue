@@ -1,10 +1,14 @@
 <template>
   <div id="app-root">
-    <h1>信息看板</h1>
     <RouterView />
   </div>
 </template>
 
 <script setup lang="ts">
+import { onMounted } from 'vue'
 import { RouterView } from 'vue-router'
+import { useAuthStore } from './stores/auth'
+
+const auth = useAuthStore()
+onMounted(() => auth.fetchMe())
 </script>

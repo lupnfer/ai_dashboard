@@ -1,0 +1,24 @@
+<template>
+  <form @submit.prevent="onSubmit">
+    <h2>登录</h2>
+    <input v-model="username" placeholder="用户名" />
+    <input v-model="password" type="password" placeholder="密码" />
+    <button type="submit">登录</button>
+    <p v-if="error">{{ error }}</p>
+    <RouterLink to="/register">注册</RouterLink>
+  </form>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
+
+const username = ref(''), password = ref(''), error = ref('')
+const auth = useAuthStore(), router = useRouter()
+async function onSubmit() {
+  error.value = ''
+  try { await auth.login(username.value, password.value); router.push('/skills') }
+  catch (e: any) { error.value = e.message }
+}
+</script>
