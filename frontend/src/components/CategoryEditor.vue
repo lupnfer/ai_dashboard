@@ -17,12 +17,12 @@
         </span>
       </li>
     </ul>
-    <div v-if="editing" class="cat-edit-form" @click.self="cancelEdit">
+    <div v-if="edit" class="cat-edit-form" @click.self="cancelEdit">
       <div class="cat-edit-card">
         <h4>编辑类别</h4>
         <form @submit.prevent="saveEdit">
-          <input v-model="editName" placeholder="中文名" />
-          <input v-model="editKey" placeholder="英文 key（可清空）" />
+          <input v-model="edit.name" placeholder="中文名" />
+          <input v-model="edit.key" placeholder="英文 key（可清空）" />
           <button type="submit">保存</button>
           <button type="button" @click="cancelEdit">取消</button>
         </form>
@@ -34,7 +34,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { Category } from '../api/markets'
-defineProps<{ categories: Category[] }>()
+const props = defineProps<{ categories: Category[] }>()
 const emit = defineEmits<{ (e: 'add', name: string, key?: string): void; (e: 'update', id: number, patch: { name?: string; key?: string | null }): void }>()
 const newName = ref(''), newKey = ref('')
 function onAdd() {
@@ -43,22 +43,22 @@ function onAdd() {
   newName.value = ''; newKey.value = ''
 }
 
-const editing = ref<Category | null>(null)
-const editName = ref(''), editKey = ref('')
+interface EditState { id: number; name: string; key: string }
+const edit = ref<EditState | null>(null)
 function startEdit(c: Category) {
-  editing.value = c
-  editName.value = c.name
-  editKey.value = c.key ?? ''
+  edit.value = { id: c.id, name: c.name, key: c.key ?? '' }
 }
-function cancelEdit() { editing.value = null }
+function cancelEdit() { edit.value = null }
 function saveEdit() {
-  if (!editing.value) return
+  if (!edit.value) return
+  const original = props.categories.find((c) => c.id === edit.value!.id)
+  if (!original) { cancelEdit(); return }
   const patch: { name?: string; key?: string | null } = {}
-  if (editName.value !== editing.value.name) patch.name = editName.value
-  const newKeyVal = editKey.value || null
-  if (newKeyVal !== editing.value.key) patch.key = newKeyVal
+  if (edit.value.name !== original.name) patch.name = edit.value.name
+  const newKeyVal = edit.value.key || null
+  if (newKeyVal !== original.key) patch.key = newKeyVal
   if (Object.keys(patch).length > 0) {
-    emit('update', editing.value.id, patch)
+    emit('update', edit.value.id, patch)
   }
   cancelEdit()
 }
