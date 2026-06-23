@@ -40,4 +40,5 @@ export interface ScanError {
 export interface ScanResult {
   items: RawItem[]
   errors: ScanError[]
+  rateLimited?: boolean
 }

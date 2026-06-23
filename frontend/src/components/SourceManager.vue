@@ -16,6 +16,7 @@
       </li>
     </ul>
     <p v-if="lastScan">扫描 {{ lastScan.scanned }} · 新增 {{ lastScan.added }} · 更新 {{ lastScan.updated }} · 跳过 {{ lastScan.skipped }} · 错误 {{ lastScan.errors.length }}</p>
+    <p v-if="lastScan?.rateLimited" style="color:var(--error);font-size:11px;margin-top:4px;">⚠ GitHub API 限流，部分文件未扫描。配置 GitHub token 可提高限额，稍后重试可继续。</p>
     <details v-if="lastScan && lastScan.errors.length" style="margin-top:8px;">
       <summary style="font-size:11px;cursor:pointer;">错误详情</summary>
       <ul style="margin-top:4px;">
@@ -30,7 +31,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { Source } from '../api/markets'
-defineProps<{ sources: Source[]; lastScan: { scanned: number; added: number; updated: number; skipped: number; errors: { path: string; reason: string }[] } | null }>()
+defineProps<{ sources: Source[]; lastScan: { scanned: number; added: number; updated: number; skipped: number; errors: { path: string; reason: string }[]; rateLimited?: boolean } | null }>()
 const emit = defineEmits<{ (e: 'add', repo: string, folder: string): void; (e: 'scan', id: number): void; (e: 'remove', id: number): void }>()
 const repoUrl = ref(''), rootFolder = ref('')
 function onAdd() { emit('add', repoUrl.value, rootFolder.value); repoUrl.value = ''; rootFolder.value = '' }

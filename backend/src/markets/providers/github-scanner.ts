@@ -19,6 +19,7 @@ export class GitHubScanner implements SourceProvider {
     })
     const items: RawItem[] = []
     const errors: ScanError[] = []
+    let rateLimited = false
     for (const entry of matched) {
       try {
         const content = await this.client.getBlob(owner, repo, entry.sha)
@@ -27,9 +28,10 @@ export class GitHubScanner implements SourceProvider {
         items.push({ name, description, metadata, repoUrl, filePath: entry.path, contentRef: entry.sha })
       } catch (e: any) {
         errors.push({ path: entry.path, reason: e?.message ?? String(e) })
+        if (e?.rateLimited) { rateLimited = true; break }
       }
     }
-    return { items, errors }
+    return { items, errors, rateLimited }
   }
 
   /** For SKILL.md, use the parent directory name; otherwise strip extension. */

@@ -34,17 +34,19 @@ export async function sourceRoutes(app: FastifyInstance, opts: ScanDeps & Fastif
     const scanner = opts.scannerFactory ? opts.scannerFactory() : getMarket(market).sourceProvider
     let items: RawItem[] = []
     let errors: { path: string; reason: string }[] = []
+    let rateLimited = false
     try {
       const result = await scanner.scan(src.repo_url, src.root_folder)
       items = result.items
       errors = result.errors
+      rateLimited = result.rateLimited ?? false
     } catch (e: any) {
       if (e.rateLimited) return reply.code(429).header('Retry-After', e.retryAfter ?? '60').send({ error: 'GitHub API 限流' })
       return reply.code(400).send({ error: e.message })
     }
     const result = new MarketEngine(market).upsertMany(items, src.id, req.user!.id)
     getDb().prepare('UPDATE sources SET last_scanned_at = datetime(\'now\') WHERE id=?').run(id)
-    return { scanned: items.length + errors.length, ...result, errors }
+    return { scanned: items.length + errors.length, ...result, errors, rateLimited }
   })
 
   app.delete('/:id', { preHandler: requireAuth }, async (req) => {

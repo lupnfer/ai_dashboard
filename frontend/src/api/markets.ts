@@ -16,7 +16,7 @@ export const marketApi = (market: string) => ({
   updateCategory: (id: number, patch: { name?: string; key?: string | null }) => apiPatch<Category>(`/api/markets/${market}/categories/${id}`, patch),
   sources: () => apiGet<Source[]>(`/api/markets/${market}/sources`),
   addSource: (repo_url: string, root_folder: string) => apiPost<Source>(`/api/markets/${market}/sources`, { repo_url, root_folder }),
-  scan: (id: number) => apiPost<{ scanned: number; added: number; updated: number; skipped: number; errors: { path: string; reason: string }[] }>(`/api/markets/${market}/sources/${id}/scan`),
+  scan: (id: number) => apiPost<{ scanned: number; added: number; updated: number; skipped: number; errors: { path: string; reason: string }[]; rateLimited?: boolean }>(`/api/markets/${market}/sources/${id}/scan`),
   removeSource: (id: number) => apiDelete(`/api/markets/${market}/sources/${id}`),
   uploadTool: (form: FormData) => apiUpload<Item>(`/api/markets/${market}/items`, form),
 })
