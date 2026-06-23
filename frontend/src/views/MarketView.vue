@@ -7,7 +7,7 @@
       </aside>
       <section>
         <SearchBar v-model="query" @update:modelValue="store.setQuery(query)" />
-        <ItemGrid :items="store.items" :market="market" :authed="auth.isAuthed()" :categories="store.categories" @open="onOpen" @categorize="onCategorize" @delete="store.remove" />
+        <ItemGrid :items="store.items" :market="market" :authed="auth.isAuthed()" :categories="store.categories" :loading="false" @open="onOpen" @categorize="onCategorize" @delete="store.remove" />
       </section>
     </div>
     <div v-if="showAdmin && auth.isAuthed()" class="admin-panel">
