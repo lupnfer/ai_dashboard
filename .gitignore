@@ -1,0 +1,12 @@
+node_modules/
+backend/data/
+/data/
+key
+.DS_Store
+*.log
+
+.superpowers/
+backend/dist/
+frontend/dist/
+frontend/src/**/*.js
+*.tsbuildinfo
