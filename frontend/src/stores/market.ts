@@ -46,6 +46,9 @@ export function createMarketStore(market: string) {
       scanning.value = true
       try {
         lastScan.value = await api.scan(id)
+        // Reset category filter so newly scanned items (which may have null category) are visible
+        activeCategory.value = undefined
+        page.value = 1
         await load()
       } catch (e: any) {
         error.value = e.message
