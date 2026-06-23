@@ -12,11 +12,20 @@ function dbCategories(market: string): string[] {
   return (getDb().prepare('SELECT name FROM categories WHERE market=? ORDER BY sort_order').all(market) as { name: string }[]).map((r) => r.name)
 }
 
+function makeAutoResolver(market: string): (value: string) => string | null {
+  return (value: string) => {
+    const row = getDb().prepare(
+      'SELECT name FROM categories WHERE market=? AND (key=? OR name=?)'
+    ).get(market, value, value) as { name: string } | undefined
+    return row?.name ?? null
+  }
+}
+
 export function getMarket(name: string): MarketConfig {
   if (!configs) {
     const client = new GitHubClient(loadToken())
     configs = {
-      skills: { name: 'skills', sourceProvider: new GitHubScanner(client, ['.yaml', '.yml']), categoryStrategy: new AutoCategoryStrategy(['作业类', '业务类', '工具类']) },
+      skills: { name: 'skills', sourceProvider: new GitHubScanner(client, ['.yaml', '.yml']), categoryStrategy: new AutoCategoryStrategy(makeAutoResolver('skills'), () => dbCategories('skills')) },
       specs: { name: 'specs', sourceProvider: new GitHubScanner(client, ['.md']), categoryStrategy: new ManualCategoryStrategy(() => dbCategories('specs')) },
       tools: { name: 'tools', sourceProvider: new UploadProvider(), categoryStrategy: new ManualCategoryStrategy(() => dbCategories('tools')) },
     }

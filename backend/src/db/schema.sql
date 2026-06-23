@@ -16,9 +16,12 @@ CREATE TABLE IF NOT EXISTS categories (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   market TEXT NOT NULL,
   name TEXT NOT NULL,
+  key TEXT,
   sort_order INTEGER NOT NULL DEFAULT 0,
   UNIQUE(market, name)
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_categories_key ON categories(market, key) WHERE key IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS sources (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

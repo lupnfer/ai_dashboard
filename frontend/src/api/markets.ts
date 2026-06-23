@@ -2,7 +2,7 @@ import { apiGet, apiPost, apiPatch, apiDelete, apiUpload } from './client'
 
 export interface Item { id: number; name: string; description: string | null; category: string | null; repo_url: string | null; file_path: string | null; storage_path: string | null; metadata: Record<string, unknown> | null; scanned_at: string | null }
 export interface ListResult { items: Item[]; total: number; page: number; size: number }
-export interface Category { id: number; name: string; sort_order: number }
+export interface Category { id: number; name: string; key: string | null; sort_order: number }
 export interface Source { id: number; repo_url: string; root_folder: string; last_scanned_at: string | null }
 
 export const marketApi = (market: string) => ({
@@ -12,7 +12,8 @@ export const marketApi = (market: string) => ({
   categorize: (id: number, category: string) => apiPatch<Item>(`/api/markets/${market}/items/${id}`, { category }),
   remove: (id: number) => apiDelete(`/api/markets/${market}/items/${id}`),
   categories: () => apiGet<Category[]>(`/api/markets/${market}/categories`),
-  addCategory: (name: string) => apiPost(`/api/markets/${market}/categories`, { name }),
+  addCategory: (name: string, key?: string) => apiPost(`/api/markets/${market}/categories`, { name, key }),
+  updateCategory: (id: number, patch: { name?: string; key?: string | null }) => apiPatch<Category>(`/api/markets/${market}/categories/${id}`, patch),
   sources: () => apiGet<Source[]>(`/api/markets/${market}/sources`),
   addSource: (repo_url: string, root_folder: string) => apiPost<Source>(`/api/markets/${market}/sources`, { repo_url, root_folder }),
   scan: (id: number) => apiPost<{ scanned: number; added: number; updated: number; skipped: number; errors: { path: string; reason: string }[] }>(`/api/markets/${market}/sources/${id}/scan`),

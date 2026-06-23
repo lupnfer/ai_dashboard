@@ -1,13 +1,17 @@
 import type { CategoryStrategy, RawItem } from './types.js'
 
 export class AutoCategoryStrategy implements CategoryStrategy {
-  constructor(private allowed: string[]) {}
+  constructor(
+    private resolver: (value: string) => string | null,
+    private allowedLoader: () => string[],
+  ) {}
   deriveCategory(raw: RawItem): string | null {
     const cat = raw.metadata?.category
-    return typeof cat === 'string' && this.allowed.includes(cat) ? cat : null
+    if (typeof cat !== 'string') return null
+    return this.resolver(cat)
   }
   allowedCategories(): string[] {
-    return [...this.allowed]
+    return this.allowedLoader()
   }
 }
 

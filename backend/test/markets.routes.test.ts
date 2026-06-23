@@ -33,6 +33,29 @@ describe('market routes', () => {
     const res = await app.inject({ method: 'GET', url: '/api/markets/skills/categories' })
     expect(res.statusCode).toBe(200)
     expect(res.json().map((c: any) => c.name)).toEqual(['作业类', '业务类', '工具类'])
+    expect(res.json().map((c: any) => c.key)).toEqual(['work', 'business', 'tool'])
+  })
+
+  it('adds a category with optional key when authed', async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/markets/specs/categories', payload: { name: 'AI领域', key: 'ai' }, headers: { cookie: authCookie } })
+    expect(res.statusCode).toBe(201)
+    expect(res.json().key).toBe('ai')
+  })
+
+  it('edits a category key via PATCH when authed', async () => {
+    const list = await app.inject({ method: 'GET', url: '/api/markets/skills/categories' })
+    const id = list.json()[0].id
+    const res = await app.inject({ method: 'PATCH', url: `/api/markets/skills/categories/${id}`, payload: { key: 'homework' }, headers: { cookie: authCookie } })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().key).toBe('homework')
+    expect(res.json().name).toBe('作业类')
+  })
+
+  it('rejects duplicate key via PATCH', async () => {
+    const list = await app.inject({ method: 'GET', url: '/api/markets/skills/categories' })
+    const id = list.json()[0].id
+    const res = await app.inject({ method: 'PATCH', url: `/api/markets/skills/categories/${id}`, payload: { key: 'business' }, headers: { cookie: authCookie } })
+    expect(res.statusCode).toBe(409)
   })
 
   it('adds a category when authed (specs extensible)', async () => {
