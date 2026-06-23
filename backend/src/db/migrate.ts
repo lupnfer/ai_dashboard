@@ -25,18 +25,23 @@ const SEED_CATEGORIES: Record<string, SeedCategory[]> = {
 }
 
 export function runMigrations(db: DB): void {
-  const schema = readFileSync(resolve(__dirname, 'schema.sql'), 'utf8')
-  db.exec(schema)
-
-  // Migration: add `key` column to existing databases (idempotent)
+  // Migration: add `key` column to existing databases BEFORE running schema
+  // (schema.sql creates an index on `key` which fails if the column is missing)
   const cols = db.prepare('PRAGMA table_info(categories)').all() as { name: string }[]
-  if (!cols.some((c) => c.name === 'key')) {
+  if (cols.length > 0 && !cols.some((c) => c.name === 'key')) {
     db.exec('ALTER TABLE categories ADD COLUMN key TEXT')
   }
 
+  const schema = readFileSync(resolve(__dirname, 'schema.sql'), 'utf8')
+  db.exec(schema)
+
   // Seed categories (idempotent via INSERT OR IGNORE on UNIQUE(market, name))
   const insert = db.prepare('INSERT OR IGNORE INTO categories (market, name, key, sort_order) VALUES (?, ?, ?, ?)')
+  const backfillKey = db.prepare('UPDATE categories SET key = ? WHERE market = ? AND name = ? AND key IS NULL')
   for (const [market, cats] of Object.entries(SEED_CATEGORIES)) {
-    cats.forEach((cat, i) => insert.run(market, cat.name, cat.key ?? null, i))
+    cats.forEach((cat, i) => {
+      insert.run(market, cat.name, cat.key ?? null, i)
+      if (cat.key) backfillKey.run(cat.key, market, cat.name)
+    })
   }
 }
