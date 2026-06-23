@@ -31,10 +31,18 @@ export class GitHubScanner implements SourceProvider {
 
   private parse(content: string, path: string): { metadata: Record<string, unknown>; description?: string } {
     if (path.endsWith('.yaml') || path.endsWith('.yml')) {
-      const doc = parse(content)
-      return { metadata: (doc && typeof doc === 'object' ? doc.metadata ?? doc : {}) as Record<string, unknown> }
+      const doc = parse(content) as any
+      const meta = (doc && typeof doc === 'object' ? doc.metadata ?? doc : {}) as Record<string, unknown>
+      const desc = typeof doc?.description === 'string'
+        ? doc.description
+        : typeof doc?.metadata?.description === 'string' ? doc.metadata.description : undefined
+      return { metadata: meta, description: desc }
     }
-    const m = content.match(/^#\s+(.+)$/)
-    return { metadata: m ? { title: m[1] } : {} }
+    const lines = content.split('\n')
+    const meta: Record<string, unknown> = {}
+    const titleMatch = lines.find((l) => /^#\s+/.test(l))?.match(/^#\s+(.+)$/)
+    if (titleMatch) meta.title = titleMatch[1]
+    const bodyLine = lines.find((l) => l.trim() !== '' && !/^#+\s/.test(l))
+    return { metadata: meta, description: bodyLine?.trim() }
   }
 }

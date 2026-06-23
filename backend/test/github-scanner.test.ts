@@ -72,4 +72,48 @@ describe('GitHubScanner', () => {
     expect(result.errors[0].path).toBe('skills/b.yaml')
     expect(result.errors[0].reason).toBe('boom')
   })
+
+  it('extracts description from skills yaml top-level description', async () => {
+    const yamlContent = 'description: scans github repos\nmetadata:\n  category: 作业类\n'
+    const client = {
+      getDefaultBranch: vi.fn().mockResolvedValue('main'),
+      listTree: vi.fn().mockResolvedValue([{ path: 'skills/a.yaml', sha: 's1', type: 'blob' }]),
+      getBlob: vi.fn().mockResolvedValue(yamlContent),
+    } as unknown as GitHubClient
+    const result = await new GitHubScanner(client, ['.yaml']).scan('https://github.com/o/r', 'skills')
+    expect(result.items[0].description).toBe('scans github repos')
+  })
+
+  it('extracts description from skills yaml metadata.description', async () => {
+    const yamlContent = 'metadata:\n  category: 作业类\n  description: metadata-level desc\n'
+    const client = {
+      getDefaultBranch: vi.fn().mockResolvedValue('main'),
+      listTree: vi.fn().mockResolvedValue([{ path: 'skills/a.yaml', sha: 's1', type: 'blob' }]),
+      getBlob: vi.fn().mockResolvedValue(yamlContent),
+    } as unknown as GitHubClient
+    const result = await new GitHubScanner(client, ['.yaml']).scan('https://github.com/o/r', 'skills')
+    expect(result.items[0].description).toBe('metadata-level desc')
+  })
+
+  it('extracts description from specs md first non-heading line', async () => {
+    const md = '# Title\n\nFirst paragraph that describes the spec.\n\nMore content.\n'
+    const client = {
+      getDefaultBranch: vi.fn().mockResolvedValue('main'),
+      listTree: vi.fn().mockResolvedValue([{ path: 'specs/x.md', sha: 's1', type: 'blob' }]),
+      getBlob: vi.fn().mockResolvedValue(md),
+    } as unknown as GitHubClient
+    const result = await new GitHubScanner(client, ['.md']).scan('https://github.com/o/r', 'specs')
+    expect(result.items[0].description).toBe('First paragraph that describes the spec.')
+  })
+
+  it('leaves description undefined when md has only headings', async () => {
+    const md = '# Title\n## Section\n'
+    const client = {
+      getDefaultBranch: vi.fn().mockResolvedValue('main'),
+      listTree: vi.fn().mockResolvedValue([{ path: 'specs/x.md', sha: 's1', type: 'blob' }]),
+      getBlob: vi.fn().mockResolvedValue(md),
+    } as unknown as GitHubClient
+    const result = await new GitHubScanner(client, ['.md']).scan('https://github.com/o/r', 'specs')
+    expect(result.items[0].description).toBeUndefined()
+  })
 })
