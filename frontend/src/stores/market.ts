@@ -12,7 +12,7 @@ export function createMarketStore(market: string) {
     const query = ref('')
     const total = ref(0)
     const loading = ref(false)
-    const lastScan = ref<{ added: number; updated: number; skipped: number; errors: unknown[] } | null>(null)
+    const lastScan = ref<{ scanned: number; added: number; updated: number; skipped: number; errors: { path: string; reason: string }[] } | null>(null)
 
     async function load() {
       loading.value = true

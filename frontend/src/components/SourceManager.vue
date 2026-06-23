@@ -8,19 +8,29 @@
     </form>
     <ul>
       <li v-for="s in sources" :key="s.id">
-        {{ s.repo_url }} / {{ s.root_folder }}
-        <button @click="$emit('scan', s.id)">扫描</button>
-        <button @click="$emit('remove', s.id)">删除</button>
+        <span>{{ s.repo_url }} / {{ s.root_folder }}</span>
+        <span>
+          <button @click="$emit('scan', s.id)">扫描</button>
+          <button @click="$emit('remove', s.id)">删除</button>
+        </span>
       </li>
     </ul>
-    <p v-if="lastScan">新增 {{ lastScan.added }}，更新 {{ lastScan.updated }}，跳过 {{ lastScan.skipped }}，错误 {{ lastScan.errors.length }}</p>
+    <p v-if="lastScan">扫描 {{ lastScan.scanned }} · 新增 {{ lastScan.added }} · 更新 {{ lastScan.updated }} · 跳过 {{ lastScan.skipped }} · 错误 {{ lastScan.errors.length }}</p>
+    <details v-if="lastScan && lastScan.errors.length" style="margin-top:8px;">
+      <summary style="font-size:11px;cursor:pointer;">错误详情</summary>
+      <ul style="margin-top:4px;">
+        <li v-for="(e, i) in lastScan.errors" :key="i" style="font-size:10px;color:var(--ink-soft);">
+          <code>{{ e.path }}</code> — {{ e.reason }}
+        </li>
+      </ul>
+    </details>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { Source } from '../api/markets'
-defineProps<{ sources: Source[]; lastScan: { added: number; updated: number; skipped: number; errors: unknown[] } | null }>()
+defineProps<{ sources: Source[]; lastScan: { scanned: number; added: number; updated: number; skipped: number; errors: { path: string; reason: string }[] } | null }>()
 const emit = defineEmits<{ (e: 'add', repo: string, folder: string): void; (e: 'scan', id: number): void; (e: 'remove', id: number): void }>()
 const repoUrl = ref(''), rootFolder = ref('')
 function onAdd() { emit('add', repoUrl.value, rootFolder.value); repoUrl.value = ''; rootFolder.value = '' }

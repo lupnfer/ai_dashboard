@@ -2,7 +2,7 @@
   <div class="cat-editor">
     <h3>类别管理</h3>
     <form @submit.prevent="onAdd"><input v-model="name" placeholder="新类别名" /><button>添加</button></form>
-    <ul><li v-for="c in categories" :key="c.id">{{ c.name }}</li></ul>
+    <ul><li v-for="c in categories" :key="c.id"><span>{{ c.name }}</span></li></ul>
   </div>
 </template>
 
