@@ -50,9 +50,25 @@ describe('sources routes', () => {
     const scan = await app.inject({ method: 'POST', url: `/api/markets/skills/sources/${id}/scan`, headers: { cookie: authCookie } })
     expect(scan.statusCode).toBe(200)
     expect(scan.json().added).toBe(1)
+    expect(scan.json().scanned).toBe(1)
+    expect(scan.json().errors).toEqual([])
     expect(stubScanner.scan).toHaveBeenCalledWith('https://github.com/o/r', 'skills')
     const items = await app.inject({ method: 'GET', url: '/api/markets/skills/items' })
     expect(items.json().items).toHaveLength(1)
+  })
+
+  it('scan passes through errors[] from scanner', async () => {
+    stubScanner.scan.mockResolvedValueOnce({
+      items: [{ name: 'a', metadata: { category: '作业类' }, repoUrl: 'https://github.com/o/r', filePath: 'skills/a.yaml', contentRef: 's1' }],
+      errors: [{ path: 'skills/bad.yaml', reason: 'parse error' }],
+    })
+    const reg = await app.inject({ method: 'POST', url: '/api/markets/skills/sources', payload: { repo_url: 'https://github.com/o/r', root_folder: 'skills' }, headers: { cookie: authCookie } })
+    const id = reg.json().id
+    const scan = await app.inject({ method: 'POST', url: `/api/markets/skills/sources/${id}/scan`, headers: { cookie: authCookie } })
+    expect(scan.statusCode).toBe(200)
+    expect(scan.json().scanned).toBe(2)
+    expect(scan.json().errors).toHaveLength(1)
+    expect(scan.json().errors[0].path).toBe('skills/bad.yaml')
   })
 
   it('rejects source write without auth', async () => {
