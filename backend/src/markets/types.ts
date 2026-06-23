@@ -16,7 +16,7 @@ export interface UploadInput {
 }
 
 export interface SourceProvider<T = RawItem> {
-  scan(repoUrl: string, rootFolder: string): Promise<RawItem[]>
+  scan(repoUrl: string, rootFolder: string): Promise<ScanResult>
   ingestUpload?(upload: UploadInput): Promise<RawItem>
 }
 
@@ -30,4 +30,14 @@ export interface MarketConfig {
   name: 'skills' | 'specs' | 'tools'
   sourceProvider: SourceProvider
   categoryStrategy: CategoryStrategy
+}
+
+export interface ScanError {
+  path: string
+  reason: string
+}
+
+export interface ScanResult {
+  items: RawItem[]
+  errors: ScanError[]
 }

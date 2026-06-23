@@ -7,9 +7,12 @@ import { authRoutes, requireAuth } from '../src/routes/auth.js'
 import { sourceRoutes } from '../src/routes/sources.js'
 import { marketRoutes } from '../src/routes/markets.js'
 
-const stubScanner = { scan: vi.fn().mockResolvedValue([
-  { name: 'a', metadata: { category: '作业类' }, repoUrl: 'https://github.com/o/r', filePath: 'skills/a.yaml', contentRef: 's1' },
-]) }
+const stubScanner = { scan: vi.fn().mockResolvedValue({
+  items: [
+    { name: 'a', metadata: { category: '作业类' }, repoUrl: 'https://github.com/o/r', filePath: 'skills/a.yaml', contentRef: 's1' },
+  ],
+  errors: [],
+}) }
 
 function buildApp() {
   const app = Fastify()

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import type { RawItem, SourceProvider, UploadInput } from '../types.js'
+import type { RawItem, SourceProvider, UploadInput, ScanResult } from '../types.js'
 import { saveUpload } from '../../services/storage.js'
 
 export class UploadProvider implements SourceProvider {
@@ -14,8 +14,8 @@ export class UploadProvider implements SourceProvider {
     }
   }
 
-  async scan(): Promise<RawItem[]> {
-    return []
+  async scan(): Promise<ScanResult> {
+    return { items: [], errors: [] }
   }
 }
 

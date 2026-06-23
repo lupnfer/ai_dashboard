@@ -1,11 +1,11 @@
 import { parse } from 'yaml'
-import type { RawItem, SourceProvider } from '../types.js'
+import type { RawItem, SourceProvider, ScanResult, ScanError } from '../types.js'
 import { GitHubClient, parseRepoUrl } from '../../services/github.js'
 
 export class GitHubScanner implements SourceProvider {
   constructor(private client: GitHubClient, private extensions: string[]) {}
 
-  async scan(repoUrl: string, rootFolder: string): Promise<RawItem[]> {
+  async scan(repoUrl: string, rootFolder: string): Promise<ScanResult> {
     const { owner, repo, branch } = parseRepoUrl(repoUrl)
     const ref = branch ?? await this.client.getDefaultBranch(owner, repo)
     const tree = await this.client.listTree(owner, repo, ref)
@@ -15,24 +15,26 @@ export class GitHubScanner implements SourceProvider {
       return this.extensions.some((ext) => e.path.endsWith(ext))
     })
     const items: RawItem[] = []
+    const errors: ScanError[] = []
     for (const entry of matched) {
       try {
         const content = await this.client.getBlob(owner, repo, entry.sha)
         const name = entry.path.split('/').pop()!.replace(/\.[^.]+$/, '')
-        const metadata = this.parseMetadata(content, entry.path)
-        items.push({ name, metadata, repoUrl, filePath: entry.path, contentRef: entry.sha })
-      } catch {
+        const { metadata, description } = this.parse(content, entry.path)
+        items.push({ name, description, metadata, repoUrl, filePath: entry.path, contentRef: entry.sha })
+      } catch (e: any) {
+        errors.push({ path: entry.path, reason: e?.message ?? String(e) })
       }
     }
-    return items
+    return { items, errors }
   }
 
-  private parseMetadata(content: string, path: string): Record<string, unknown> {
+  private parse(content: string, path: string): { metadata: Record<string, unknown>; description?: string } {
     if (path.endsWith('.yaml') || path.endsWith('.yml')) {
       const doc = parse(content)
-      return (doc && typeof doc === 'object' ? doc.metadata ?? doc : {}) as Record<string, unknown>
+      return { metadata: (doc && typeof doc === 'object' ? doc.metadata ?? doc : {}) as Record<string, unknown> }
     }
     const m = content.match(/^#\s+(.+)$/)
-    return m ? { title: m[1] } : {}
+    return { metadata: m ? { title: m[1] } : {} }
   }
 }

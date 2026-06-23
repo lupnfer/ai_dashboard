@@ -14,12 +14,12 @@ describe('GitHubScanner', () => {
       getBlob: vi.fn().mockResolvedValue(yamlContent),
     } as unknown as GitHubClient
     const scanner = new GitHubScanner(client, ['.yaml', '.yml'])
-    const items = await scanner.scan('https://github.com/o/r', 'skills')
-    expect(items).toHaveLength(1)
-    expect(items[0].name).toBe('a')
-    expect(items[0].metadata.category).toBe('业务类')
-    expect(items[0].contentRef).toBe('s1')
-    expect(items[0].filePath).toBe('skills/a.yaml')
+    const result = await scanner.scan('https://github.com/o/r', 'skills')
+    expect(result.items).toHaveLength(1)
+    expect(result.items[0].name).toBe('a')
+    expect(result.items[0].metadata.category).toBe('业务类')
+    expect(result.items[0].contentRef).toBe('s1')
+    expect(result.items[0].filePath).toBe('skills/a.yaml')
   })
 
   it('specs scanner collects md files', async () => {
@@ -32,10 +32,10 @@ describe('GitHubScanner', () => {
       getBlob: vi.fn().mockResolvedValue('# title\nbody'),
     } as unknown as GitHubClient
     const scanner = new GitHubScanner(client, ['.md'])
-    const items = await scanner.scan('https://github.com/o/r', 'specs')
-    expect(items).toHaveLength(1)
-    expect(items[0].name).toBe('x')
-    expect(items[0].filePath).toBe('specs/x.md')
+    const result = await scanner.scan('https://github.com/o/r', 'specs')
+    expect(result.items).toHaveLength(1)
+    expect(result.items[0].name).toBe('x')
+    expect(result.items[0].filePath).toBe('specs/x.md')
   })
 
   it('skips files outside root folder', async () => {
@@ -48,8 +48,28 @@ describe('GitHubScanner', () => {
       getBlob: vi.fn().mockResolvedValue('# b'),
     } as unknown as GitHubClient
     const scanner = new GitHubScanner(client, ['.md'])
-    const items = await scanner.scan('https://github.com/o/r', 'specs')
-    expect(items).toHaveLength(1)
-    expect(items[0].name).toBe('b')
+    const result = await scanner.scan('https://github.com/o/r', 'specs')
+    expect(result.items).toHaveLength(1)
+    expect(result.items[0].name).toBe('b')
+  })
+
+  it('collects per-file errors instead of swallowing them', async () => {
+    const client = {
+      getDefaultBranch: vi.fn().mockResolvedValue('main'),
+      listTree: vi.fn().mockResolvedValue([
+        { path: 'skills/a.yaml', sha: 's1', type: 'blob' },
+        { path: 'skills/b.yaml', sha: 's2', type: 'blob' },
+      ]),
+      getBlob: vi.fn()
+        .mockResolvedValueOnce('metadata:\n  category: 作业类\n')
+        .mockRejectedValueOnce(new Error('boom')),
+    } as unknown as GitHubClient
+    const scanner = new GitHubScanner(client, ['.yaml'])
+    const result = await scanner.scan('https://github.com/o/r', 'skills')
+    expect(result.items).toHaveLength(1)
+    expect(result.items[0].name).toBe('a')
+    expect(result.errors).toHaveLength(1)
+    expect(result.errors[0].path).toBe('skills/b.yaml')
+    expect(result.errors[0].reason).toBe('boom')
   })
 })
