@@ -6,8 +6,14 @@ export interface Category { id: number; name: string; key: string | null; sort_o
 export interface Source { id: number; repo_url: string; root_folder: string; last_scanned_at: string | null }
 
 export const marketApi = (market: string) => ({
-  list: (params: { category?: string; q?: string; page?: number; size?: number }) =>
-    apiGet<ListResult>(`/api/markets/${market}/items?${new URLSearchParams(params as any).toString()}`),
+  list: (params: { category?: string; q?: string; page?: number; size?: number }) => {
+    const qs = new URLSearchParams()
+    if (params.category) qs.set('category', params.category)
+    if (params.q) qs.set('q', params.q)
+    if (params.page) qs.set('page', String(params.page))
+    if (params.size) qs.set('size', String(params.size))
+    return apiGet<ListResult>(`/api/markets/${market}/items?${qs.toString()}`)
+  },
   get: (id: number) => apiGet<Item>(`/api/markets/${market}/items/${id}`),
   categorize: (id: number, category: string) => apiPatch<Item>(`/api/markets/${market}/items/${id}`, { category }),
   remove: (id: number) => apiDelete(`/api/markets/${market}/items/${id}`),
