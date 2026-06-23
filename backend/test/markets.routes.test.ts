@@ -83,4 +83,17 @@ describe('market routes', () => {
     const res = await app.inject({ method: 'GET', url: '/api/markets/unknown/categories' })
     expect(res.statusCode).toBe(404)
   })
+
+  it('rejects manual categorize on skills (auto-categorized market)', async () => {
+    const id = getDb().prepare('INSERT INTO items (market,name,source_type,repo_url,file_path,metadata) VALUES (?,?,?,?,?,?)').run('skills','x','github','u','f','{}')
+    const res = await app.inject({ method: 'PATCH', url: `/api/markets/skills/items/${id.lastInsertRowid}`, payload: { category: '作业类' }, headers: { cookie: authCookie } })
+    expect(res.statusCode).toBe(400)
+    expect(res.json().error).toBe('skills 不支持手动归类')
+  })
+
+  it('allows metadata-only PATCH on skills', async () => {
+    const id = getDb().prepare('INSERT INTO items (market,name,source_type,repo_url,file_path,metadata) VALUES (?,?,?,?,?,?)').run('skills','x','github','u','f','{}')
+    const res = await app.inject({ method: 'PATCH', url: `/api/markets/skills/items/${id.lastInsertRowid}`, payload: { metadata: { foo: 'bar' } }, headers: { cookie: authCookie } })
+    expect(res.statusCode).toBe(200)
+  })
 })

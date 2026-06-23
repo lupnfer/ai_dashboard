@@ -32,7 +32,10 @@ export async function marketRoutes(app: FastifyInstance) {
     const body = req.body as { category?: string; metadata?: Record<string, unknown> }
     const cfg = getMarket(market)
     if (body.category !== undefined) {
-      try { cfg.categoryStrategy.validateManual?.(body.category) }
+      if (!cfg.categoryStrategy.validateManual) {
+        return reply.code(400).send({ error: `${market} 不支持手动归类` })
+      }
+      try { cfg.categoryStrategy.validateManual(body.category) }
       catch { return reply.code(400).send({ error: '非法类别' }) }
     }
     new MarketEngine(market).update(Number(id), body)
