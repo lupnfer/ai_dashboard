@@ -20,6 +20,7 @@ export const marketApi = (market: string) => ({
   categories: () => apiGet<Category[]>(`/api/markets/${market}/categories`),
   addCategory: (name: string, key?: string) => apiPost(`/api/markets/${market}/categories`, { name, key }),
   updateCategory: (id: number, patch: { name?: string; key?: string | null }) => apiPatch<Category>(`/api/markets/${market}/categories/${id}`, patch),
+  removeCategory: (id: number) => apiDelete(`/api/markets/${market}/categories/${id}`),
   sources: () => apiGet<Source[]>(`/api/markets/${market}/sources`),
   addSource: (repo_url: string, root_folder: string) => apiPost<Source>(`/api/markets/${market}/sources`, { repo_url, root_folder }),
   scan: (id: number) => apiPost<{ scanned: number; added: number; updated: number; skipped: number; errors: { path: string; reason: string }[]; rateLimited?: boolean }>(`/api/markets/${market}/sources/${id}/scan`),

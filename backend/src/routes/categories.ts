@@ -41,4 +41,16 @@ export async function categoryRoutes(app: FastifyInstance) {
     }
     return getDb().prepare('SELECT id, name, key, sort_order FROM categories WHERE id = ?').get(Number(id))
   })
+
+  app.delete('/:id', { preHandler: requireAuth }, async (req, reply) => {
+    const { market, id } = req.params as { market: string; id: string }
+    const tx = getDb().transaction(() => {
+      // Null out category on items that used this category
+      getDb().prepare('UPDATE items SET category = NULL, updated_at = datetime(\'now\') WHERE market = ? AND category = (SELECT name FROM categories WHERE id = ? AND market = ?)').run(market, Number(id), market)
+      const result = getDb().prepare('DELETE FROM categories WHERE id = ? AND market = ?').run(Number(id), market)
+      return result.changes > 0
+    })
+    if (!tx()) return reply.code(404).send({ error: '类别不存在' })
+    return { ok: true }
+  })
 }

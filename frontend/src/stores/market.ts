@@ -41,6 +41,7 @@ export function createMarketStore(market: string) {
     async function remove(id: number) { await api.remove(id); await load() }
     async function addCategory(name: string, key?: string) { await api.addCategory(name, key); await load() }
     async function updateCategory(id: number, patch: { name?: string; key?: string | null }) { await api.updateCategory(id, patch); await load() }
+    async function removeCategory(id: number) { await api.removeCategory(id); await load() }
     async function addSource(repo_url: string, root_folder: string) { await api.addSource(repo_url, root_folder); await load() }
     async function scan(id: number) {
       scanning.value = true
@@ -59,6 +60,6 @@ export function createMarketStore(market: string) {
     async function removeSource(id: number) { await api.removeSource(id); await load() }
     async function uploadTool(form: FormData) { await api.uploadTool(form); await load() }
 
-    return { items, categories, sources, activeCategory, query, page, pageSize, total, loading, scanning, error, lastScan, load, setCategory, setQuery, setPage, categorize, remove, addCategory, updateCategory, addSource, scan, removeSource, uploadTool }
+    return { items, categories, sources, activeCategory, query, page, pageSize, total, loading, scanning, error, lastScan, load, setCategory, setQuery, setPage, categorize, remove, addCategory, updateCategory, removeCategory, addSource, scan, removeSource, uploadTool }
   })
 }

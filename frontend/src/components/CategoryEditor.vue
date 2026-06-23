@@ -14,6 +14,7 @@
         </span>
         <span class="cat-actions">
           <button @click="startEdit(c)">编辑</button>
+          <button class="danger" @click="onRemove(c)">删除</button>
         </span>
       </li>
     </ul>
@@ -35,12 +36,22 @@
 import { ref } from 'vue'
 import type { Category } from '../api/markets'
 const props = defineProps<{ categories: Category[] }>()
-const emit = defineEmits<{ (e: 'add', name: string, key?: string): void; (e: 'update', id: number, patch: { name?: string; key?: string | null }): void }>()
+const emit = defineEmits<{
+  (e: 'add', name: string, key?: string): void
+  (e: 'update', id: number, patch: { name?: string; key?: string | null }): void
+  (e: 'remove', id: number): void
+}>()
 const newName = ref(''), newKey = ref('')
 function onAdd() {
   if (!newName.value) return
   emit('add', newName.value, newKey.value || undefined)
   newName.value = ''; newKey.value = ''
+}
+
+function onRemove(c: Category) {
+  if (confirm(`确认删除类别「${c.name}」？使用该类别的项目将变为未分类。`)) {
+    emit('remove', c.id)
+  }
 }
 
 interface EditState { id: number; name: string; key: string }
@@ -68,6 +79,9 @@ function saveEdit() {
 .cat-label { display: flex; gap: 4px; align-items: baseline; }
 .cat-name { font-family: var(--font-serif); }
 .cat-key { font-size: 10px; color: var(--ink-faint); font-family: var(--font-mono); }
+.cat-actions { display: flex; gap: 4px; }
+.cat-actions button { padding: 2px 6px; font-size: 10px; }
+.cat-actions button.danger { border-color: var(--error); color: var(--error); }
 .cat-edit-form {
   position: fixed; inset: 0; background: rgba(0,0,0,0.3);
   display: flex; justify-content: center; align-items: center; z-index: 100;

@@ -58,6 +58,27 @@ describe('market routes', () => {
     expect(res.statusCode).toBe(409)
   })
 
+  it('deletes a category and nulls items that used it', async () => {
+    const list = await app.inject({ method: 'GET', url: '/api/markets/skills/categories' })
+    const id = list.json()[0].id
+    const catName = list.json()[0].name
+    // Insert an item using this category
+    getDb().prepare('INSERT INTO items (market,name,source_type,repo_url,file_path,metadata,category) VALUES (?,?,?,?,?,?,?)').run('skills','x','github','u','f','{}',catName)
+    const res = await app.inject({ method: 'DELETE', url: `/api/markets/skills/categories/${id}`, headers: { cookie: authCookie } })
+    expect(res.statusCode).toBe(200)
+    // Category gone
+    const after = await app.inject({ method: 'GET', url: '/api/markets/skills/categories' })
+    expect(after.json().map((c: any) => c.name)).not.toContain(catName)
+    // Item's category nulled
+    const item = await app.inject({ method: 'GET', url: '/api/markets/skills/items' })
+    expect(item.json().items[0].category).toBeNull()
+  })
+
+  it('rejects category delete without auth', async () => {
+    const res = await app.inject({ method: 'DELETE', url: '/api/markets/skills/categories/1' })
+    expect(res.statusCode).toBe(401)
+  })
+
   it('adds a category when authed (specs extensible)', async () => {
     const res = await app.inject({ method: 'POST', url: '/api/markets/specs/categories', payload: { name: 'AI领域' }, headers: { cookie: authCookie } })
     expect(res.statusCode).toBe(201)
