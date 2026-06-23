@@ -3,11 +3,13 @@ import { getDb } from '../db/db.js'
 import { MarketEngine } from '../markets/engine.js'
 import { getMarket } from '../markets/registry.js'
 import { requireAuth } from './auth.js'
+import { validateMarket } from './validate-market.js'
 import type { RawItem } from '../markets/types.js'
 
 export interface ScanDeps { scannerFactory?: () => { scan(repoUrl: string, rootFolder: string): Promise<RawItem[]> } }
 
 export async function sourceRoutes(app: FastifyInstance, opts: ScanDeps & FastifyPluginOptions) {
+  app.addHook('preHandler', validateMarket)
   app.get('/', { preHandler: requireAuth }, async (req) => {
     const { market } = req.params as { market: string }
     return getDb().prepare('SELECT * FROM sources WHERE market=? ORDER BY created_at DESC').all(market)

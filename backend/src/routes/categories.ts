@@ -1,8 +1,10 @@
 import type { FastifyInstance } from 'fastify'
 import { getDb } from '../db/db.js'
 import { requireAuth } from './auth.js'
+import { validateMarket } from './validate-market.js'
 
 export async function categoryRoutes(app: FastifyInstance) {
+  app.addHook('preHandler', validateMarket)
   app.get('/', async (req) => {
     const { market } = req.params as { market: string }
     return getDb().prepare('SELECT id, name, sort_order FROM categories WHERE market=? ORDER BY sort_order').all(market)

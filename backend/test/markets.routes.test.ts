@@ -72,4 +72,15 @@ describe('market routes', () => {
     expect(res.statusCode).toBe(200)
     expect(res.json().items).toHaveLength(1)
   })
+
+  it('rejects unknown market with 404', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/markets/unknown/items' })
+    expect(res.statusCode).toBe(404)
+    expect(res.json().error).toBe('未知市场')
+  })
+
+  it('rejects unknown market on categories route', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/markets/unknown/categories' })
+    expect(res.statusCode).toBe(404)
+  })
 })

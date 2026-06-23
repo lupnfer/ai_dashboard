@@ -5,8 +5,10 @@ import { getMarket } from '../markets/registry.js'
 import { getDb } from '../db/db.js'
 import { saveUpload, resolveStoragePath } from '../services/storage.js'
 import { requireAuth } from './auth.js'
+import { validateMarket } from './validate-market.js'
 
 export async function marketRoutes(app: FastifyInstance) {
+  app.addHook('preHandler', validateMarket)
   app.get('/items', async (req) => {
     const { market } = req.params as { market: string }
     const q = req.query as Record<string, string | undefined>
