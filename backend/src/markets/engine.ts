@@ -69,28 +69,26 @@ export class MarketEngine {
     return row ? parseItem(row) : null
   }
 
-  upsertMany(raws: RawItem[], sourceId?: number, createdBy?: number): UpsertResult {
+  upsertMany(raws: RawItem[], sourceId?: number, createdBy?: number, resolveCategory?: (raw: RawItem) => string | null): UpsertResult {
     const result = { added: 0, updated: 0, skipped: 0 }
-    const find = getDb().prepare('SELECT id, content_ref FROM items WHERE market=? AND repo_url=? AND file_path=?')
+    const find = getDb().prepare('SELECT id FROM items WHERE market=? AND repo_url=? AND file_path=?')
     const insert = getDb().prepare(
       `INSERT INTO items (market, name, description, category, source_type, repo_url, file_path, storage_path, content_ref, metadata, source_id, created_by, scanned_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
     )
     const update = getDb().prepare(
-      `UPDATE items SET name=?, description=?, content_ref=?, metadata=?, scanned_at=datetime('now'), updated_at=datetime('now') WHERE id=?`
+      `UPDATE items SET name=?, description=?, category=?, content_ref=?, metadata=?, scanned_at=datetime('now'), updated_at=datetime('now') WHERE id=?`
     )
     const tx = getDb().transaction((items: RawItem[]) => {
       for (const raw of items) {
-        const existing = find.get(this.market, raw.repoUrl ?? null, raw.filePath ?? null) as { id: number; content_ref: string | null } | undefined
+        const existing = find.get(this.market, raw.repoUrl ?? null, raw.filePath ?? null) as { id: number } | undefined
         const metaJson = JSON.stringify(raw.metadata ?? {})
-        const category = typeof raw.metadata?.category === 'string' ? raw.metadata.category : null
+        const category = resolveCategory ? resolveCategory(raw) : (typeof raw.metadata?.category === 'string' ? raw.metadata.category : null)
         if (!existing) {
           insert.run(this.market, raw.name, raw.description ?? null, category, raw.binaryPath ? 'upload' : 'github', raw.repoUrl ?? null, raw.filePath ?? null, raw.binaryPath ?? null, raw.contentRef ?? null, metaJson, sourceId ?? null, createdBy ?? null)
           result.added++
-        } else if (existing.content_ref === raw.contentRef && raw.contentRef != null) {
-          result.skipped++
         } else {
-          update.run(raw.name, raw.description ?? null, raw.contentRef ?? null, metaJson, existing.id)
+          update.run(raw.name, raw.description ?? null, category, raw.contentRef ?? null, metaJson, existing.id)
           result.updated++
         }
       }

@@ -44,7 +44,8 @@ export async function sourceRoutes(app: FastifyInstance, opts: ScanDeps & Fastif
       if (e.rateLimited) return reply.code(429).header('Retry-After', e.retryAfter ?? '60').send({ error: 'GitHub API 限流' })
       return reply.code(400).send({ error: e.message })
     }
-    const result = new MarketEngine(market).upsertMany(items, src.id, req.user!.id)
+    const cfg = getMarket(market)
+    const result = new MarketEngine(market).upsertMany(items, src.id, req.user!.id, cfg.categoryStrategy.deriveCategory.bind(cfg.categoryStrategy))
     getDb().prepare('UPDATE sources SET last_scanned_at = datetime(\'now\') WHERE id=?').run(id)
     return { scanned: items.length + errors.length, ...result, errors, rateLimited }
   })

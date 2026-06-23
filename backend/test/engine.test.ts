@@ -33,12 +33,12 @@ describe('MarketEngine', () => {
     expect(items[0].name).toBe('skill1-renamed')
   })
 
-  it('skips unchanged by content_ref', () => {
+  it('updates existing item on re-scan (no skip)', () => {
     const raw: RawItem = { name: 'skill1', metadata: { category: '作业类' }, repoUrl: 'https://github.com/o/r', filePath: 'a.yaml', contentRef: 'sha1' }
     engine.upsertMany([raw])
     const res = engine.upsertMany([raw])
-    expect(res.skipped).toBe(1)
-    expect(res.updated).toBe(0)
+    expect(res.updated).toBe(1)
+    expect(res.skipped).toBe(0)
   })
 
   it('filters by category and searches', () => {
