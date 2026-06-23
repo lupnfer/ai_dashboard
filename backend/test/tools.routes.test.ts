@@ -49,6 +49,27 @@ describe('tools routes', () => {
     expect(download.body).toBe('binary-content')
   })
 
+  it('uploads a tool with a category from existing categories', async () => {
+    // Add a category to tools market
+    getDb().prepare('INSERT INTO categories (market, name, sort_order) VALUES (?, ?, ?)').run('tools', '命令行工具', 0)
+    const form = new FormData()
+    form.append('file', new Blob(['x']), 't.bin')
+    form.append('name', 'mytool')
+    form.append('category', '命令行工具')
+    const res = await app.inject({ method: 'POST', url: '/api/markets/tools/items', payload: form, headers: { cookie: authCookie } })
+    expect(res.statusCode).toBe(201)
+    expect(res.json().category).toBe('命令行工具')
+  })
+
+  it('rejects upload with invalid category', async () => {
+    const form = new FormData()
+    form.append('file', new Blob(['x']), 't.bin')
+    form.append('name', 't')
+    form.append('category', '不存在的类别')
+    const res = await app.inject({ method: 'POST', url: '/api/markets/tools/items', payload: form, headers: { cookie: authCookie } })
+    expect(res.statusCode).toBe(400)
+  })
+
   it('rejects upload without auth', async () => {
     const form = new FormData()
     form.append('file', new Blob(['x']), 't.bin')

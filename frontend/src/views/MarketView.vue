@@ -16,9 +16,9 @@
       </section>
     </div>
     <div v-if="showAdmin && auth.isAuthed()" class="admin-panel">
-      <SourceManager :sources="store.sources" :lastScan="store.lastScan" :scanning="store.scanning" @add="store.addSource" @scan="store.scan" @remove="store.removeSource" />
+      <SourceManager v-if="market !== 'tools'" :sources="store.sources" :lastScan="store.lastScan" :scanning="store.scanning" @add="store.addSource" @scan="store.scan" @remove="store.removeSource" />
       <CategoryEditor :categories="store.categories" @add="store.addCategory" @update="store.updateCategory" @remove="store.removeCategory" />
-      <UploadToolDialog v-if="market === 'tools'" @upload="store.uploadTool" />
+      <UploadToolDialog v-if="market === 'tools'" :categories="store.categories" @upload="store.uploadTool" />
     </div>
     <ItemDetail v-if="selected" :item="selected" :market="market" @close="selected = null" />
   </div>

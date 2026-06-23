@@ -51,19 +51,31 @@ export async function marketRoutes(app: FastifyInstance) {
   app.post('/items', { preHandler: requireAuth }, async (req, reply) => {
     const { market } = req.params as { market: string }
     if (market !== 'tools') return reply.code(404).send({ error: '仅 tools 支持上传' })
-    const data = await req.file()
-    if (!data) return reply.code(400).send({ error: '缺少文件' })
-    const buffer = await data.toBuffer()
+    let fileBuffer: Buffer | null = null
+    let filename = 'upload'
     const fields: Record<string, string> = {}
     for await (const part of req.parts()) {
-      if (part.type === 'field') fields[(part as any).fieldname] = (part as any).value
+      if (part.type === 'file') {
+        fileBuffer = await part.toBuffer()
+        filename = part.filename
+      } else if (part.type === 'field') {
+        fields[(part as any).fieldname] = (part as any).value
+      }
     }
-    const storagePath = saveUpload(data.filename, buffer)
+    if (!fileBuffer) return reply.code(400).send({ error: '缺少文件' })
+    // Validate category if provided
+    let category: string | null = null
+    if (fields.category) {
+      const cfg = getMarket(market)
+      try { category = cfg.categoryStrategy.validateManual?.(fields.category) ?? fields.category }
+      catch { return reply.code(400).send({ error: '非法类别' }) }
+    }
+    const storagePath = saveUpload(filename, fileBuffer)
     const metadata: Record<string, unknown> = { version: fields.version, platform: fields.platform }
     const info = getDb().prepare(
-      `INSERT INTO items (market, name, description, source_type, repo_url, file_path, storage_path, metadata, created_by, scanned_at)
-       VALUES (?, ?, ?, 'upload', ?, ?, ?, ?, ?, datetime('now'))`
-    ).run(market, fields.name || data.filename, fields.description ?? null, fields.source_repo_url ?? null, data.filename, storagePath, JSON.stringify(metadata), req.user!.id)
+      `INSERT INTO items (market, name, description, category, source_type, repo_url, file_path, storage_path, metadata, created_by, scanned_at)
+       VALUES (?, ?, ?, ?, 'upload', ?, ?, ?, ?, ?, datetime('now'))`
+    ).run(market, fields.name || filename, fields.description ?? null, category, fields.source_repo_url ?? null, filename, storagePath, JSON.stringify(metadata), req.user!.id)
     return reply.code(201).send(new MarketEngine(market).get(Number(info.lastInsertRowid)))
   })
 
