@@ -46,8 +46,8 @@ export GITHUB_TOKEN=ghp_xxxxxxxxxxxxxxxxxxxx
 
 **方式 B：`key` 文件（仓库根目录）**
 ```bash
-echo 'ghp_xxxxxxxxxxxxxxxxxxxx' > /Users/lpf2026/MyCode/board/key
-chmod 600 /Users/lpf2026/MyCode/board/key
+echo 'ghp_xxxxxxxxxxxxxxxxxxxx' > /opt/board/key
+chmod 600 /opt/board/key
 ```
 
 `key` 文件已在 `.gitignore` 中，不会被提交。后端启动时由 `backend/src/config.ts` 读取。
@@ -68,13 +68,13 @@ chmod 600 /Users/lpf2026/MyCode/board/key
 
 ```bash
 # 终端 1 — 后端（端口 3000）
-cd /Users/lpf2026/MyCode/board/backend
+cd backend
 npm install
 npm run dev
 # → tsx watch src/index.ts，监听 0.0.0.0:3000
 
 # 终端 2 — 前端（端口 5173，代理 /api → 3000）
-cd /Users/lpf2026/MyCode/board/frontend
+cd frontend
 npm install
 npm run dev
 # → vite，监听 5173，/api 请求转发到 3000
@@ -85,37 +85,145 @@ npm run dev
 或用根目录脚本：
 
 ```bash
-cd /Users/lpf2026/MyCode/board
 npm run dev:backend &   # 或单独开终端
 npm run dev:frontend
 ```
 
-## 5. 生产部署
+## 5. 部署到 Linux 服务器
 
-### 5.1 构建
+**重要**：`better-sqlite3` 有原生绑定，macOS 编译的不能直接拷到 Linux。必须在服务器上重新 `npm install`。
+
+### 5.1 服务器准备
+
+SSH 到服务器，装 Node.js ≥18 和 git：
 
 ```bash
+# Ubuntu/Debian
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install -y nodejs git
+
+# 或用 nvm（推荐，免 sudo）
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
+source ~/.bashrc
+nvm install 20
+```
+
+装 PM2（进程守护）：
+```bash
+sudo npm install -g pm2
+```
+
+### 5.2 拉代码
+
+先在本地把代码推到远程仓库（GitHub/GitLab/Gitee 等）：
+```bash
+# 本地
 cd /Users/lpf2026/MyCode/board
-npm install              # 根目录（如果根 package.json 有 deps 才需要）
-cd backend && npm install && cd ..
-cd frontend && npm install && cd ..
+git remote add origin <你的仓库地址>   # 如果还没加远程
+git push -u origin main
+```
+
+服务器上 clone：
+```bash
+# 服务器
+cd /opt
+git clone <你的仓库地址> board
+cd board
+```
+
+私钥仓库用 SSH key 或 deploy token。不想推远程也可以用 `rsync` 直接传目录（见 5.7）。
+
+### 5.3 装依赖 + 构建
+
+```bash
+cd /opt/board
+npm --prefix backend install
+npm --prefix frontend install
 npm run build
 ```
 
-`npm run build`（根目录）执行：
-1. `npm --prefix frontend run build` → `vue-tsc -b`（类型检查，noEmit）+ `vite build` → `frontend/dist/`
-2. `npm --prefix backend run build` → `tsc` + `cp src/db/schema.sql dist/db/schema.sql` → `backend/dist/`
+### 5.4 配置 GitHub token
 
-产物：
-- `frontend/dist/index.html` + `frontend/dist/assets/*`
-- `backend/dist/index.js` + `backend/dist/**/*.js` + `backend/dist/db/schema.sql`
+```bash
+echo 'ghp_你的token' > /opt/board/key
+chmod 600 /opt/board/key
+```
 
-### 5.2 启动
+不扫描 GitHub 仓库（只用 tools 上传）可跳过。
+
+### 5.5 用 PM2 启动
+
+```bash
+cd /opt/board
+pm2 start backend/dist/index.js --name board
+pm2 save
+pm2 startup    # 按提示执行返回的 sudo 命令，开机自启
+```
+
+验证：
+```bash
+curl http://localhost:3000/api/health
+# {"status":"ok"}
+```
+
+查看日志：
+```bash
+pm2 logs board
+```
+
+### 5.6 Nginx 反代（上 80/443 端口）
+
+```bash
+sudo apt install -y nginx
+```
+
+创建 `/etc/nginx/sites-available/board`：
+```nginx
+server {
+    listen 80;
+    server_name board.example.com;
+
+    client_max_body_size 100M;   # 匹配后端 100MB 上传上限
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+启用 + 重载：
+```bash
+sudo ln -s /etc/nginx/sites-available/board /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+上 HTTPS（用 certbot）：
+```bash
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d board.example.com
+```
+
+### 5.7 备选：rsync 传目录（不用 git 远程）
+
+```bash
+# 本地执行，把代码传到服务器（排除 node_modules / dist / data）
+rsync -avz --exclude='node_modules' --exclude='dist' --exclude='data' --exclude='.git' \
+  /Users/lpf2026/MyCode/board/ user@server:/opt/board/
+```
+
+然后在服务器上执行 5.3-5.5。
+
+## 6. 本地生产模式（快速验证）
 
 ```bash
 cd /Users/lpf2026/MyCode/board
-npm start
-# → node backend/dist/index.js
+npm run build
+node backend/dist/index.js
+# → http://localhost:3000
 ```
 
 单进程、单端口 3000：
@@ -123,22 +231,9 @@ npm start
 - `/` 及非 `/api/*` 路径 → `frontend/dist/index.html`（SPA fallback）
 - `/api/markets/tools/items/:id/download` → 二进制下载
 
-启动后：
-- 自动建 `data/` 目录、跑迁移、种子类别（skills: 作业类/业务类/工具类；specs: 通用/软件架构/web领域/协议领域）
-- 日志输出到 stdout（Fastify `logger: true`），含每条请求的 method/url/status/responseTime
+## 7. 用 systemd 守护（替代 PM2）
 
-### 5.3 用 PM2 / systemd 守护
-
-**PM2：**
-```bash
-npm install -g pm2
-cd /Users/lpf2026/MyCode/board
-pm2 start backend/dist/index.js --name board
-pm2 save
-pm2 startup    # 按提示开启开机自启
-```
-
-**systemd（`/etc/systemd/system/board.service`）：**
+`/etc/systemd/system/board.service`：
 ```ini
 [Unit]
 Description=Board
@@ -159,28 +254,11 @@ WantedBy=multi-user.target
 
 ```bash
 sudo systemctl enable --now board
+sudo systemctl status board
+journalctl -u board -f    # 查看日志
 ```
 
-### 5.4 Nginx 反代（可选）
-
-```nginx
-server {
-    listen 80;
-    server_name board.example.com;
-
-    client_max_body_size 100M;   # 匹配后端 multipart 100MB 上限
-
-    location / {
-        proxy_pass http://127.0.0.1:3000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-```
-
-## 6. 首次使用流程
+## 8. 首次使用流程
 
 1. **部署**：按第 5 节构建 + 启动。
 2. **注册管理员**：浏览器打开站点 → 点「登录」→ 「注册」→ 创建第一个用户（注册开放，无角色区分；写操作需登录）。
@@ -188,23 +266,24 @@ server {
 4. **添加来源并扫描**：
    - 登录后切到「Skills 市场」→ 点「+管理」
    - 填 GitHub 仓库地址（如 `https://github.com/anthropics/skills`）+ 根文件夹（如 `skills`）
-   - 点「扫描」→ 看到 `{scanned, added, updated, skipped, errors[]}` 计数
-5. **归类（specs/tools）**：specs 扫描后类别为空，在卡片上用下拉手动归类；tools 上传时填元数据。
+   - 点「扫描」→ 看到 `{scanned, added, updated, errors[]}` 计数
+5. **归类（specs/tools）**：specs 扫描后类别为空，在卡片上用下拉手动归类；tools 上传时从下拉选类别。
 
-## 7. 日常运维
+## 9. 日常运维
 
-### 7.1 更新代码
+### 9.1 更新代码
 
 ```bash
-cd /Users/lpf2026/MyCode/board
+cd /opt/board
 git pull
+npm --prefix backend install      # 依赖变了才需要
 npm run build
-pm2 restart board   # 或 systemctl restart board
+pm2 restart board                 # 或 systemctl restart board
 ```
 
-迁移自动跑，schema 是幂等的。如有破坏性 schema 变更，需手动处理（当前版本无迁移版本号机制）。
+迁移自动跑，schema 是幂等的。
 
-### 7.2 备份
+### 9.2 备份
 
 ```bash
 # SQLite 在线备份（WAL 模式下用 .backup 更安全）
@@ -216,13 +295,13 @@ cp -r data/uploads /backup/uploads-$(date +%F)
 
 或直接停服后 `cp data/board.db /backup/`。
 
-### 7.3 查看日志
+### 9.3 查看日志
 
 - PM2：`pm2 logs board`
 - systemd：`journalctl -u board -f`
 - 直接启动：stdout/stderr
 
-### 7.4 重置数据
+### 9.4 重置数据
 
 ```bash
 # 停服后删除数据目录
@@ -230,7 +309,7 @@ rm -rf data/
 # 重启 → 自动重建空 DB + 种子类别
 ```
 
-## 8. 健康检查
+## 10. 健康检查
 
 ```bash
 curl -s http://localhost:3000/api/health
@@ -239,19 +318,21 @@ curl -s http://localhost:3000/api/health
 
 可接入监控（uptime kuma、prometheus blackbox exporter 等）。
 
-## 9. 故障排查
+## 11. 故障排查
 
 | 现象 | 排查 |
 |------|------|
 | 扫描返 500 / token 缺失 | 检查 `key` 文件或 `GITHUB_TOKEN` 环境变量；后端日志会有 `token 缺失` 字样 |
 | 扫描返 429 | GitHub API 限流，响应头含 `Retry-After`；等几分钟或换 token |
 | 扫描返 400「仓库不存在或无权访问」 | URL 格式不对（仅支持 `github.com`），或仓库私有且 token 无权限 |
+| 扫描 0 项 | 检查根文件夹是否匹配仓库内路径；SKILL.md 会被自动识别，yaml/yml 也会 |
 | 上传 413 | Nginx/反代的 `client_max_body_size` 小于 100MB |
 | 前端 404 | 生产模式未构建前端，或 `frontend/dist` 路径不对（后端用 `__dirname/../../frontend/dist` 定位） |
 | 启动崩溃 `ENOENT schema.sql` | `backend/dist/db/schema.sql` 缺失，重新 `npm run build` |
+| `better-sqlite3` 报 GLIBC / node-gyp 错误 | 服务器 Node 版本与编译时不一致，或跨平台拷贝了 node_modules。在服务器上重新 `npm install` |
 | `data/` 目录在根目录而非 `backend/` | 正常现象——DB 路径相对于启动 cwd。生产用 systemd/PM2 时设 `WorkingDirectory` 控制位置 |
 
-## 10. 安全注意事项
+## 12. 安全注意事项
 
 - **注册开放**：任何人都可注册。如需限制，在 `backend/src/routes/auth.ts` 的 `/register` 加邀请码或关闭路由。
 - **cookie**：httpOnly、sameSite=lax、未设 Secure。上 HTTPS 后应在 `auth.ts` 的 `setCookie` 加 `secure: true`。
