@@ -93,14 +93,16 @@ npm run dev:frontend
 
 **重要**：`better-sqlite3` 有原生绑定，macOS 编译的不能直接拷到 Linux。必须在服务器上重新 `npm install`。
 
+两种部署方式：**发布包**（推荐，不用在服务器装 git）或 **git clone**。
+
 ### 5.1 服务器准备
 
-SSH 到服务器，装 Node.js ≥18 和 git：
+SSH 到服务器，装 Node.js ≥18：
 
 ```bash
 # Ubuntu/Debian
 curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt install -y nodejs git
+sudo apt install -y nodejs
 
 # 或用 nvm（推荐，免 sudo）
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
@@ -113,34 +115,66 @@ nvm install 20
 sudo npm install -g pm2
 ```
 
-### 5.2 拉代码
+### 5.2 方式 A：发布包部署（推荐）
 
-先在本地把代码推到远程仓库（GitHub/GitLab/Gitee 等）：
+不用在服务器装 git，本地打包后 scp 上传。
+
+**本地打包**：
 ```bash
-# 本地
 cd /Users/lpf2026/MyCode/board
-git remote add origin <你的仓库地址>   # 如果还没加远程
+./scripts/pack.sh v1.0.0
+# 产出 dist/board-v1.0.0.tar.gz（约 136K，含源码不含 node_modules）
+```
+
+**上传到服务器**：
+```bash
+scp dist/board-v1.0.0.tar.gz user@server:/opt/
+```
+
+**服务器上解压 + 安装**：
+```bash
+cd /opt
+tar xzf board-v1.0.0.tar.gz
+cd board-v1.0.0
+./scripts/install.sh
+# → 自动 npm install（backend + frontend）+ npm run build
+```
+
+**启动**：
+```bash
+# 配 GitHub token（扫描 skills/specs 需要，不扫描可跳过）
+echo 'ghp_你的token' > key && chmod 600 key
+
+# 前台跑（测试）
+node backend/dist/index.js
+
+# 或 PM2 守护
+pm2 start backend/dist/index.js --name board
+pm2 save && pm2 startup
+```
+
+### 5.3 方式 B：git clone 部署
+
+服务器上装 git，直接 clone 仓库。
+
+先在本地把代码推到远程仓库：
+```bash
+cd /Users/lpf2026/MyCode/board
+git remote add origin <你的仓库地址>
 git push -u origin main
 ```
 
-服务器上 clone：
+服务器上 clone + 构建：
 ```bash
-# 服务器
 cd /opt
 git clone <你的仓库地址> board
 cd board
-```
-
-私钥仓库用 SSH key 或 deploy token。不想推远程也可以用 `rsync` 直接传目录（见 5.7）。
-
-### 5.3 装依赖 + 构建
-
-```bash
-cd /opt/board
 npm --prefix backend install
 npm --prefix frontend install
 npm run build
 ```
+
+私钥仓库用 SSH key 或 deploy token。不想推远程也可以用 `rsync` 直接传目录（见 5.6）。
 
 ### 5.4 配置 GitHub token
 
@@ -172,6 +206,8 @@ pm2 logs board
 ```
 
 ### 5.6 Nginx 反代（上 80/443 端口）
+
+适用于发布包和 git clone 两种方式。
 
 ```bash
 sudo apt install -y nginx
