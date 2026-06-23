@@ -1,6 +1,6 @@
 import { apiGet, apiPost, apiPatch, apiDelete, apiUpload } from './client'
 
-export interface Item { id: number; name: string; description: string | null; category: string | null; repo_url: string | null; file_path: string | null; storage_path: string | null; metadata: Record<string, unknown> | null }
+export interface Item { id: number; name: string; description: string | null; category: string | null; repo_url: string | null; file_path: string | null; storage_path: string | null; metadata: Record<string, unknown> | null; scanned_at: string | null }
 export interface ListResult { items: Item[]; total: number; page: number; size: number }
 export interface Category { id: number; name: string; sort_order: number }
 export interface Source { id: number; repo_url: string; root_folder: string; last_scanned_at: string | null }
