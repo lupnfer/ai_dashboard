@@ -50,6 +50,16 @@ describe('MarketEngine', () => {
     expect(engine.list({ q: 'task' }).items.map((i) => i.name)).toEqual(['beta task'])
   })
 
+  it('filters for uncategorized items via __none__ sentinel', () => {
+    engine.upsertMany([
+      { name: 'categorized', metadata: { category: '作业类' }, repoUrl: 'u', filePath: 'a', contentRef: '1' },
+      { name: 'uncategorized', metadata: {}, repoUrl: 'u', filePath: 'b', contentRef: '2' },
+    ])
+    const result = engine.list({ category: '__none__' })
+    expect(result.items).toHaveLength(1)
+    expect(result.items[0].name).toBe('uncategorized')
+  })
+
   it('updates category manually', () => {
     engine.upsertMany([{ name: 'x', metadata: {}, repoUrl: 'u', filePath: 'f', contentRef: '1' }])
     const id = engine.list({}).items[0].id

@@ -1,6 +1,20 @@
 <template>
   <aside class="filter">
-    <div v-for="c in categories" :key="c.id" :class="{ active: active === c.name }" @click="$emit('select', active === c.name ? undefined : c.name)">{{ c.name }}</div>
+    <div
+      :class="{ active: !active }"
+      @click="$emit('select', undefined)"
+    >全部</div>
+    <div
+      v-for="c in categories"
+      :key="c.id"
+      :class="{ active: active === c.name }"
+      @click="$emit('select', active === c.name ? undefined : c.name)"
+    >{{ c.name }}</div>
+    <div class="separator"></div>
+    <div
+      :class="{ active: active === '__none__' }"
+      @click="$emit('select', active === '__none__' ? undefined : '__none__')"
+    >未分类</div>
   </aside>
 </template>
 
@@ -9,3 +23,10 @@ import type { Category } from '../api/markets'
 defineProps<{ categories: Category[]; active?: string }>()
 defineEmits<{ (e: 'select', c?: string): void }>()
 </script>
+
+<style scoped>
+.separator {
+  border-top: 1px solid var(--line-soft);
+  margin: 8px 0;
+}
+</style>

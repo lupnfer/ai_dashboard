@@ -48,7 +48,9 @@ export class MarketEngine {
     const size = params.size ?? 24
     const where: string[] = ['market = ?']
     const args: unknown[] = [this.market]
-    if (params.category) {
+    if (params.category === '__none__') {
+      where.push('category IS NULL')
+    } else if (params.category) {
       where.push('category = ?')
       args.push(params.category)
     }
