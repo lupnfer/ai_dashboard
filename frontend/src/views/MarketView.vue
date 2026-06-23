@@ -1,13 +1,18 @@
 <template>
   <div class="market">
+    <div v-if="store.error" class="error-banner">
+      <span>{{ store.error }}</span>
+      <button @click="store.error = null">关闭</button>
+    </div>
     <div class="main">
       <aside>
         <CategoryFilter :categories="store.categories" :active="store.activeCategory" @select="store.setCategory" />
-        <button v-if="auth.isAuthed()" @click="showAdmin = !showAdmin">+管理</button>
+        <button v-if="auth.isAuthed()" @click="showAdmin = !showAdmin" style="margin-top:12px;width:100%;">+管理</button>
       </aside>
       <section>
         <SearchBar v-model="query" @update:modelValue="store.setQuery(query)" />
-        <ItemGrid :items="store.items" :market="market" :authed="auth.isAuthed()" :categories="store.categories" :loading="false" @open="onOpen" @categorize="onCategorize" @delete="store.remove" />
+        <ItemGrid :items="store.items" :market="market" :authed="auth.isAuthed()" :categories="store.categories" :loading="store.loading" @open="onOpen" @categorize="onCategorize" @delete="store.remove" />
+        <Pagination :page="store.page" :total="store.total" :pageSize="store.pageSize" @set="store.setPage" />
       </section>
     </div>
     <div v-if="showAdmin && auth.isAuthed()" class="admin-panel">
@@ -27,6 +32,7 @@ import { useAuthStore } from '../stores/auth'
 import CategoryFilter from '../components/CategoryFilter.vue'
 import SearchBar from '../components/SearchBar.vue'
 import ItemGrid from '../components/ItemGrid.vue'
+import Pagination from '../components/Pagination.vue'
 import SourceManager from '../components/SourceManager.vue'
 import CategoryEditor from '../components/CategoryEditor.vue'
 import UploadToolDialog from '../components/UploadToolDialog.vue'
