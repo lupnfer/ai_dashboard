@@ -10,8 +10,8 @@
       :class="{ active: active === c.name }"
       @click="$emit('select', active === c.name ? undefined : c.name)"
     >{{ c.name }}</div>
-    <div class="separator"></div>
     <div
+      class="uncategorized"
       :class="{ active: active === '__none__' }"
       @click="$emit('select', active === '__none__' ? undefined : '__none__')"
     >未分类</div>
@@ -25,8 +25,9 @@ defineEmits<{ (e: 'select', c?: string): void }>()
 </script>
 
 <style scoped>
-.separator {
-  border-top: 1px solid var(--line-soft);
-  margin: 8px 0;
+.uncategorized {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line) !important;
 }
 </style>
