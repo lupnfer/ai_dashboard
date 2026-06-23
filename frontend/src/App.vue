@@ -1,7 +1,7 @@
 <template>
   <div id="app-root">
     <TopBar />
-    <RouterView />
+    <RouterView :key="$route.params.market as string" />
   </div>
 </template>
 
