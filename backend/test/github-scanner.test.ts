@@ -116,4 +116,50 @@ describe('GitHubScanner', () => {
     const result = await new GitHubScanner(client, ['.md']).scan('https://github.com/o/r', 'specs')
     expect(result.items[0].description).toBeUndefined()
   })
+
+  it('parses SKILL.md frontmatter and uses parent dir as name', async () => {
+    const skillMd = '---\nname: algorithmic-art\ndescription: Creating algorithmic art\nlicense: MIT\n---\n\n# Algorithmic Art\n\nContent here.\n'
+    const client = {
+      getDefaultBranch: vi.fn().mockResolvedValue('main'),
+      listTree: vi.fn().mockResolvedValue([
+        { path: 'skills/algorithmic-art/SKILL.md', sha: 's1', type: 'blob' },
+        { path: 'skills/algorithmic-art/README.md', sha: 's2', type: 'blob' },
+      ]),
+      getBlob: vi.fn().mockResolvedValue(skillMd),
+    } as unknown as GitHubClient
+    const result = await new GitHubScanner(client, ['.yaml', '.yml', 'SKILL.md']).scan('https://github.com/o/r', 'skills')
+    expect(result.items).toHaveLength(1)
+    expect(result.items[0].name).toBe('algorithmic-art')
+    expect(result.items[0].description).toBe('Creating algorithmic art')
+    expect(result.items[0].metadata).toMatchObject({ name: 'algorithmic-art', description: 'Creating algorithmic art', license: 'MIT' })
+    expect(result.items[0].filePath).toBe('skills/algorithmic-art/SKILL.md')
+  })
+
+  it('normalizes root folder with leading/trailing slashes', async () => {
+    const client = {
+      getDefaultBranch: vi.fn().mockResolvedValue('main'),
+      listTree: vi.fn().mockResolvedValue([
+        { path: 'skills/a.yaml', sha: 's1', type: 'blob' },
+        { path: 'other/b.yaml', sha: 's2', type: 'blob' },
+      ]),
+      getBlob: vi.fn().mockResolvedValue('metadata:\n  category: work\n'),
+    } as unknown as GitHubClient
+    const result = await new GitHubScanner(client, ['.yaml']).scan('https://github.com/o/r', '/skills/')
+    expect(result.items).toHaveLength(1)
+    expect(result.items[0].filePath).toBe('skills/a.yaml')
+  })
+
+  it('uses subpath from URL when rootFolder is empty', async () => {
+    const client = {
+      getDefaultBranch: vi.fn().mockResolvedValue('main'),
+      listTree: vi.fn().mockResolvedValue([
+        { path: 'skills/a.yaml', sha: 's1', type: 'blob' },
+        { path: 'other/b.yaml', sha: 's2', type: 'blob' },
+      ]),
+      getBlob: vi.fn().mockResolvedValue('metadata:\n  category: work\n'),
+    } as unknown as GitHubClient
+    const result = await new GitHubScanner(client, ['.yaml']).scan('https://github.com/o/r/tree/main/skills', '')
+    expect(result.items).toHaveLength(1)
+    expect(result.items[0].filePath).toBe('skills/a.yaml')
+  })
 })

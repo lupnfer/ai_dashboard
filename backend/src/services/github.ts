@@ -1,11 +1,12 @@
 export interface TreeEntry { path: string; sha: string; type: string }
 
-export function parseRepoUrl(url: string): { owner: string; repo: string; branch?: string } {
-  const m = url.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)(?:\/tree\/([^/]+))?/)
+export function parseRepoUrl(url: string): { owner: string; repo: string; branch?: string; subpath?: string } {
+  const m = url.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)(?:\/tree\/([^/]+)(\/.*)?)?/)
   if (!m) throw new Error('仅支持 github.com 仓库地址')
   let repo = m[2]
   repo = repo.replace(/\.git$/, '')
-  return { owner: m[1], repo, branch: m[3] }
+  const subpath = m[4] ? m[4].replace(/^\/+/, '').replace(/\/+$/, '') : undefined
+  return { owner: m[1], repo, branch: m[3], subpath: subpath || undefined }
 }
 
 export class GitHubClient {

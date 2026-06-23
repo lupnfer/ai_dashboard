@@ -3,10 +3,16 @@ import { parseRepoUrl, GitHubClient } from '../src/services/github.js'
 
 describe('parseRepoUrl', () => {
   it('parses github.com url', () => {
-    expect(parseRepoUrl('https://github.com/owner/repo')).toEqual({ owner: 'owner', repo: 'repo', branch: undefined })
+    expect(parseRepoUrl('https://github.com/owner/repo')).toEqual({ owner: 'owner', repo: 'repo', branch: undefined, subpath: undefined })
   })
-  it('parses url with branch tree segment', () => {
-    expect(parseRepoUrl('https://github.com/owner/repo/tree/main/skills')).toEqual({ owner: 'owner', repo: 'repo', branch: 'main' })
+  it('parses url with branch and subpath', () => {
+    expect(parseRepoUrl('https://github.com/owner/repo/tree/main/skills')).toEqual({ owner: 'owner', repo: 'repo', branch: 'main', subpath: 'skills' })
+  })
+  it('parses url with branch only', () => {
+    expect(parseRepoUrl('https://github.com/owner/repo/tree/main')).toEqual({ owner: 'owner', repo: 'repo', branch: 'main', subpath: undefined })
+  })
+  it('strips .git suffix', () => {
+    expect(parseRepoUrl('https://github.com/owner/repo.git')).toEqual({ owner: 'owner', repo: 'repo', branch: undefined, subpath: undefined })
   })
   it('throws on non-github url', () => {
     expect(() => parseRepoUrl('https://gitlab.com/o/r')).toThrow()

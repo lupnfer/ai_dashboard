@@ -25,7 +25,7 @@ export function getMarket(name: string): MarketConfig {
   if (!configs) {
     const client = new GitHubClient(loadToken())
     configs = {
-      skills: { name: 'skills', sourceProvider: new GitHubScanner(client, ['.yaml', '.yml']), categoryStrategy: new AutoCategoryStrategy(makeAutoResolver('skills'), () => dbCategories('skills')) },
+      skills: { name: 'skills', sourceProvider: new GitHubScanner(client, ['.yaml', '.yml', 'SKILL.md']), categoryStrategy: new AutoCategoryStrategy(makeAutoResolver('skills'), () => dbCategories('skills')) },
       specs: { name: 'specs', sourceProvider: new GitHubScanner(client, ['.md']), categoryStrategy: new ManualCategoryStrategy(() => dbCategories('specs')) },
       tools: { name: 'tools', sourceProvider: new UploadProvider(), categoryStrategy: new ManualCategoryStrategy(() => dbCategories('tools')) },
     }
